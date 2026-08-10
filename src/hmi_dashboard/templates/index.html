@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Panel de planta — Depósito 1</title>
+<style>
+  body { font-family: system-ui, sans-serif; background:#1b232c; color:#e8edf2; margin:0; padding:24px; }
+  h1 { font-size:18px; color:#9fb3c8; text-transform:uppercase; letter-spacing:1px; }
+  .wrap { max-width:760px; margin:0 auto; }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap:16px; margin:20px 0; }
+  .card { background:#232e3a; border-radius:10px; padding:16px 18px; border:1px solid #33414f; }
+  .lbl { font-size:11px; color:#8ea0b3; text-transform:uppercase; letter-spacing:.5px; }
+  .val { font-size:28px; font-weight:700; margin-top:6px; }
+  .gauge-track { background:#151c23; border-radius:8px; height:22px; margin-top:10px; overflow:hidden; }
+  .gauge-fill { background:#2f9e63; height:100%; width:0%; transition: width .4s ease; }
+  .pill { display:inline-block; padding:4px 12px; border-radius:20px; font-weight:600; font-size:13px; }
+  .pill.on { background:#1e4a2f; color:#5fd88a; }
+  .pill.off { background:#3a2f1e; color:#d8a55f; }
+  .alarm-banner { display:none; background:#5a1f1f; color:#ff9b9b; padding:12px 16px; border-radius:8px;
+                  font-weight:700; margin-bottom:16px; border:1px solid #a13d3d; }
+  .alarm-banner.active { display:block; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid #2c3947; }
+  th { color:#8ea0b3; font-weight:600; text-transform:uppercase; font-size:11px; }
+  .stale { opacity:.4; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Panel de planta — Depósito 1</h1>
+
+  <div id="alarmBanner" class="alarm-banner">⚠ ALARMA: nivel alto sostenido — revisar sensor / bomba</div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="lbl">Nivel del depósito</div>
+      <div class="val" id="levelVal">-- %</div>
+      <div class="gauge-track"><div class="gauge-fill" id="gaugeFill"></div></div>
+    </div>
+    <div class="card">
+      <div class="lbl">Bomba</div>
+      <div style="margin-top:10px"><span id="pumpPill" class="pill off">--</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="lbl">Eventos recientes</div>
+    <table style="margin-top:10px">
+      <thead><tr><th>Hora</th><th>Evento</th><th>Nivel</th></tr></thead>
+      <tbody id="eventsBody"><tr><td colspan="3">Sin eventos todavía</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+async function refresh() {
+  try {
+    const status = await (await fetch('/api/status')).json();
+    document.getElementById('levelVal').textContent = status.level_pct.toFixed(1) + ' %';
+    document.getElementById('gaugeFill').style.width = Math.max(0, Math.min(100, status.level_pct)) + '%';
+    document.getElementById('gaugeFill').style.background = status.high_alarm ? '#c94b4b' : '#2f9e63';
+
+    const pill = document.getElementById('pumpPill');
+    pill.textContent = status.pump_run ? 'EN MARCHA' : 'PARADA';
+    pill.className = 'pill ' + (status.pump_run ? 'on' : 'off');
+
+    document.getElementById('alarmBanner').className = 'alarm-banner' + (status.high_alarm ? ' active' : '');
+
+    const events = await (await fetch('/api/events')).json();
+    const body = document.getElementById('eventsBody');
+    if (events.length === 0) {
+      body.innerHTML = '<tr><td colspan="3">Sin eventos todavía</td></tr>';
+    } else {
+      body.innerHTML = events.map(e =>
+        `<tr><td>${e.ts}</td><td>${e.kind}</td><td>${e.level_pct.toFixed(1)}%</td></tr>`
+      ).join('');
+    }
+  } catch (err) {
+    console.error('refresh failed', err);
+  }
+}
+refresh();
+setInterval(refresh, 1000);
+</script>
+</body>
+</html>

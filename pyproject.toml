@@ -1,0 +1,12 @@
+[project]
+name = "plant-hmi-dashboard"
+version = "0.1.0"
+description = "Panel HMI/SCADA-lite: gauge de nivel, estado de bomba y alarma, log de eventos, auto-refresco"
+requires-python = ">=3.10"
+dependencies = [
+    "flask>=3.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
